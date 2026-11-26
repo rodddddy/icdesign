@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brushed DC Motor H-Bridge — ICDesign Lab</title>
+  <meta name="description" content="Drive a four-switch H-bridge and see how gate signals and supply voltage shape motor current, speed and torque.">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/motor.css">
+  <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'&gt;&lt;rect x='2' y='2' width='12' height='12' rx='2' fill='%2322d3ee'/&gt;&lt;/svg&gt;">
+  <script type="speculationrules">{"prerender":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+  <script src="../assets/js/motor-core.js" defer></script>
+  <script src="../assets/js/motor-schematic.js" defer></script>
+  <script src="../assets/js/motor-ui.js" defer></script>
+  <script src="../assets/js/i18n.js"></script>
+</head>
+<body class="motor-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><span class="chip-dot"></span>ICDesign Lab</a>
+      <nav class="topnav" aria-label="Main navigation">
+        <a href="/">Tools</a>
+        <a href="https://github.com/rodddddy/icdesign" target="_blank" rel="noopener">GitHub</a>
+        <button class="lang-toggle" id="lang-toggle" type="button" lang="zh-CN" title="切换到中文" aria-label="切换到中文" data-no-i18n>中文</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tool-header">
+      <a class="back-link" href="/">&larr; All tools</a>
+      <h1>Brushed DC Motor H-Bridge</h1>
+      <p>Drive a four-switch H-bridge and watch gate signals, supply voltage, current and rotor speed respond together.</p>
+      <div class="motor-tags" aria-label="Simulator features">
+        <span class="tool-tag">4-switch H-bridge</span>
+        <span class="tool-tag">Live scope</span>
+        <span class="tool-tag">Rotor + load model</span>
+      </div>
+    </div>
+
+    <noscript><p class="error-box">Enable JavaScript to simulate the H-bridge and motor.</p></noscript>
+
+    <section class="panel" aria-labelledby="motor-drive-heading">
+      <h2 id="motor-drive-heading"><span class="step-num">1</span>Drive</h2>
+      <p class="hint">Mode, recirculation, duty, frequency and supply apply immediately while the motor runs.</p>
+      <div class="mode-tabs motor-modes" role="tablist" aria-label="Drive mode">
+        <button class="btn-add mode-tab" type="button" role="tab" data-motor-mode="forward" aria-selected="true">Forward</button>
+        <button class="btn-add mode-tab" type="button" role="tab" data-motor-mode="reverse" aria-selected="false">Reverse</button>
+        <button class="btn-add mode-tab" type="button" role="tab" data-motor-mode="brake" aria-selected="false">Brake</button>
+        <button class="btn-add mode-tab" type="button" role="tab" data-motor-mode="coast" aria-selected="false">Coast</button>
+      </div>
+      <div class="mode-tabs motor-recirculation" role="tablist" aria-label="Recirculation path">
+        <button class="btn-add mode-tab" type="button" role="tab" data-motor-recirculation="low" aria-selected="true">Low-side recirculation</button>
+        <button class="btn-add mode-tab" type="button" role="tab" data-motor-recirculation="high" aria-selected="false">High-side recirculation</button>
+      </div>
+      <div class="motor-drive-grid">
+        <div class="motor-field" id="motor-supply-field">
+          <label for="motor-supply">Supply voltage</label>
+          <div class="motor-duty-row">
+            <input type="range" id="motor-supply" min="1" max="100" step="1" value="48">
+            <output id="motor-supply-value" for="motor-supply">48 V</output>
+          </div>
+          <p class="motor-field-hint" id="motor-supply-hint"></p>
+        </div>
+        <div class="motor-field" id="motor-duty-field">
+          <label for="motor-duty">Duty cycle</label>
+          <div class="motor-duty-row">
+            <input type="range" id="motor-duty" min="0" max="100" step="1" value="50">
+            <output id="motor-duty-value" for="motor-duty">50%</output>
+          </div>
+          <p class="hint" id="motor-duty-hint">PWM on-time for the switching pair.</p>
+        </div>
+        <div class="motor-field" id="motor-frequency-field">
+          <label for="motor-frequency">PWM frequency</label>
+          <div class="motor-duty-row">
+            <input type="range" id="motor-frequency" min="1" max="100" step="1" value="20">
+            <output id="motor-frequency-value" for="motor-frequency">20 kHz</output>
+          </div>
+          <p class="motor-field-hint" id="motor-frequency-hint"></p>
+        </div>
+      </div>
+      <p class="motor-gate-hint" id="motor-gate-hint"></p>
+      <p class="motor-status" id="motor-status" role="status" aria-live="polite" aria-atomic="true">Starting…</p>
+    </section>
+
+    <div class="motor-workspace">
+      <section class="panel motor-schematic-panel" aria-labelledby="motor-schematic-heading">
+        <div class="motor-section-head">
+          <h2 id="motor-schematic-heading">H-bridge and motor</h2>
+          <span class="motor-live-label">Live</span>
+        </div>
+        <p class="hint" id="motor-schematic-help">Q1 and Q3 are high-side switches; Q2 and Q4 are low side. The rotor is slowed 100×.</p>
+        <div class="circuit-box motor-circuit" id="motor-schematic" role="region" aria-label="H-bridge schematic and motor" aria-describedby="motor-schematic-help">
+          <p class="motor-placeholder">Loading the H-bridge…</p>
+        </div>
+        <div class="motor-readouts" aria-label="Motor state">
+          <div class="motor-readout"><span>Speed</span><b id="motor-speed">—</b></div>
+          <div class="motor-readout"><span>Current</span><b id="motor-current">—</b></div>
+          <div class="motor-readout"><span>Motor voltage</span><b id="motor-voltage">—</b></div>
+          <div class="motor-readout"><span>Back EMF</span><b id="motor-emf">—</b></div>
+          <div class="motor-readout"><span>Torque</span><b id="motor-torque">—</b></div>
+          <div class="motor-readout"><span>EM power</span><b id="motor-power">—</b></div>
+        </div>
+        <p class="hint">Voltage and current are averaged over the last 200 µs.</p>
+      </section>
+
+      <section class="panel motor-parameters-panel" aria-labelledby="motor-parameters-heading">
+        <h2 id="motor-parameters-heading"><span class="step-num">2</span>Motor and load</h2>
+        <p class="hint">Ke and Kt are independent inputs; equal values give a consistent motor.</p>
+        <div class="motor-parameter-grid">
+          <div class="motor-field" id="motor-r-field">
+            <label for="motor-r">Winding resistance R</label>
+            <div class="motor-input-row">
+              <input type="number" id="motor-r" step="any" inputmode="decimal" value="10">
+              <span class="motor-unit">Ω</span>
+            </div>
+            <p class="motor-field-hint" id="motor-r-hint"></p>
+          </div>
+          <div class="motor-field" id="motor-l-field">
+            <label for="motor-l">Winding inductance L</label>
+            <div class="motor-input-row">
+              <input type="number" id="motor-l" step="any" inputmode="decimal" value="1">
+              <span class="motor-unit">mH</span>
+            </div>
+            <p class="motor-field-hint" id="motor-l-hint"></p>
+          </div>
+          <div class="motor-field" id="motor-ke-field">
+            <label for="motor-ke">Back-EMF constant Ke</label>
+            <div class="motor-input-row">
+              <input type="number" id="motor-ke" step="any" inputmode="decimal" value="0.045">
+              <span class="motor-unit">V·s/rad</span>
+            </div>
+            <p class="motor-field-hint" id="motor-ke-hint"></p>
+          </div>
+          <div class="motor-field" id="motor-kt-field">
+            <label for="motor-kt">Torque constant Kt</label>
+            <div class="motor-input-row">
+              <input type="number" id="motor-kt" step="any" inputmode="decimal" value="0.045">
+              <span class="motor-unit">N·m/A</span>
+            </div>
+            <p class="motor-field-hint" id="motor-kt-hint"></p>
+          </div>
+          <div class="motor-field" id="motor-j-field">
+            <label for="motor-j">Rotor inertia J</label>
+            <div class="motor-input-row">
+              <input type="number" id="motor-j" step="any" inputmode="decimal" value="0.00005">
+              <span class="motor-unit">kg·m²</span>
+            </div>
+            <p class="motor-field-hint" id="motor-j-hint"></p>
+          </div>
+          <div class="motor-field" id="motor-load-field">
+            <label for="motor-load">Load torque</label>
+            <div class="motor-input-row">
+              <input type="number" id="motor-load" step="any" inputmode="decimal" value="0.02">
+              <span class="motor-unit">N·m</span>
+            </div>
+            <p class="motor-field-hint" id="motor-load-hint"></p>
+          </div>
+        </div>
+        <button class="btn-add" id="motor-reset-params" type="button">Reset motor values</button>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="motor-scope-heading">
+      <h2 id="motor-scope-heading"><span class="step-num">3</span>Waveforms</h2>
+      <p class="hint">Gate signals, terminal voltage, current and speed over the selected window.</p>
+      <div class="motor-scope-toolbar">
+        <label for="motor-window">Window</label>
+        <select id="motor-window">
+          <option value="0.0005">0.5 ms</option>
+          <option value="0.001">1 ms</option>
+          <option value="0.002" selected>2 ms</option>
+          <option value="0.005">5 ms</option>
+          <option value="0.02">20 ms</option>
+          <option value="0.1">100 ms</option>
+        </select>
+        <button class="btn-add" id="motor-pause" type="button">Pause</button>
+        <button class="btn-add" id="motor-restart" type="button">Restart</button>
+      </div>
+      <div class="motor-scope" id="motor-scope">
+        <canvas id="motor-canvas" role="img" aria-label="Waveforms of gate signals, motor voltage, current and speed"></canvas>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="motor-assumptions-heading">
+      <h2 id="motor-assumptions-heading">Assumptions &amp; model limits</h2>
+      <ul class="motor-assumptions">
+        <li>The motor is a linear brushed-DC model: Kt·i torque, Ke·ω back EMF, series R and L, viscous friction 1e−5 N·m·s/rad and a constant load torque.</li>
+        <li>Switches are ideal with 50 mΩ on-resistance and 0.8 V body diodes. Gate dead time, switching loss, current limits and thermal limits are not modeled.</li>
+        <li>During PWM off-time the low-side switches conduct (synchronous rectification); with high-side recirculation the two top switches conduct instead. Brake turns Q2 and Q4 on; coast turns all four off and freewheels through the body diodes.</li>
+        <li>The supply is an ideal voltage source with unlimited current; battery sag is outside this model.</li>
+        <li>Ke and Kt are independent inputs; set them equal for a lossless conversion between electrical and mechanical power.</li>
+        <li>The rotor animation is slowed 100× and shows direction, not the exact shaft angle.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">ICDesign Lab — static site deployed on Cloudflare Pages · source on GitHub</div>
+  </footer>
+</body>
+</html>

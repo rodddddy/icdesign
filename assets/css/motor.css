@@ -1,0 +1,266 @@
+.motor-page {
+  color-scheme: dark;
+  overflow-wrap: anywhere;
+}
+
+.motor-page [hidden] { display: none !important; }
+.motor-page .wrap, .motor-page .panel { min-width: 0; }
+.motor-page .motor-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.motor-page .motor-tags .tool-tag { margin-top: 14px; }
+
+.motor-page .mode-tabs { margin: 16px 0 0; }
+.motor-page .motor-recirculation { margin-top: 10px; }
+.motor-page .mode-tab[aria-selected="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.motor-page .motor-drive-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.motor-page .motor-field { min-width: 0; }
+.motor-page .motor-field > label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.motor-page .motor-field.inactive { opacity: 0.5; }
+.motor-page .motor-input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.motor-page input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--text);
+  font: 14px var(--mono);
+  padding: 10px 12px;
+  min-height: 42px;
+}
+.motor-page input[type="number"]:hover { border-color: var(--muted); }
+.motor-page input[type="number"]:focus { border-color: var(--accent); }
+.motor-page :is(button, select, input, canvas, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.motor-page .motor-unit { color: var(--muted); font: 12px var(--mono); white-space: nowrap; }
+.motor-page .motor-field-hint {
+  margin: 5px 0 0;
+  min-height: 16px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.motor-page .motor-field.invalid input[type="number"] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.motor-page .motor-field.invalid .motor-field-hint { color: var(--danger); }
+
+.motor-page .motor-duty-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+}
+.motor-page input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.motor-page input[type="range"]:disabled { cursor: not-allowed; }
+.motor-page .motor-duty-row output {
+  min-width: 58px;
+  text-align: right;
+  color: var(--accent);
+  font: 600 14px var(--mono);
+}
+
+.motor-page .motor-gate-hint {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--accent-soft);
+  color: var(--text);
+  font: 12px/1.65 var(--mono);
+}
+
+.motor-page .motor-status {
+  margin: 14px 0 0;
+  padding: 10px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.motor-page .motor-status[data-state="running"] { color: var(--accent); }
+.motor-page .motor-status[data-state="invalid"] {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.motor-page .motor-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin: 22px 0;
+}
+.motor-page .motor-workspace > .panel { margin: 0; }
+.motor-page .motor-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.motor-page .motor-live-label { color: var(--accent); font: 11px var(--mono); }
+.motor-page .motor-circuit {
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg-soft);
+}
+.motor-page .motor-circuit svg {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin: 0 auto;
+}
+.motor-page .motor-placeholder {
+  margin: 0;
+  padding: 32px 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.motor-page .motor-readouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.motor-page .motor-readout {
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  padding: 10px 12px;
+}
+.motor-page .motor-readout span {
+  display: block;
+  color: var(--muted);
+  font: 10px/1.4 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.motor-page .motor-readout b {
+  display: block;
+  margin-top: 3px;
+  color: var(--accent);
+  font: 600 14px/1.4 var(--mono);
+  white-space: nowrap;
+}
+
+.motor-page .motor-parameter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 18px;
+  margin-top: 16px;
+}
+.motor-page .motor-parameter-grid .motor-field { margin-bottom: 12px; }
+.motor-page .motor-parameters-panel .btn-add { margin-top: 4px; }
+
+.motor-page .motor-scope-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-top: 16px;
+}
+.motor-page .motor-scope-toolbar label { color: var(--muted); font: 12px var(--mono); }
+.motor-page .motor-scope-toolbar select {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--text);
+  font: 13px var(--mono);
+  padding: 8px 10px;
+  min-height: 38px;
+}
+.motor-page .motor-scope-toolbar select:hover { border-color: var(--muted); }
+.motor-page .motor-scope-toolbar select:focus { border-color: var(--accent); }
+.motor-page .motor-scope-toolbar .btn-add { min-height: 38px; }
+
+.motor-page .motor-scope {
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  padding: 8px;
+}
+.motor-page .motor-scope canvas {
+  display: block;
+  width: 100%;
+  height: 300px;
+}
+
+.motor-page .motor-assumptions {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.motor-page .motor-assumptions li { margin: 7px 0; }
+
+/* Switch, gate-label and body-diode state, driven by the live simulation. */
+.motor-page .motor-circuit .gate-on { fill: var(--accent); }
+.motor-page .motor-circuit .gate-off { fill: var(--muted); }
+.motor-page .motor-circuit .gate-pwm { fill: var(--violet); }
+.motor-page .motor-circuit [data-fet].on .mos-plate { stroke: var(--accent); }
+.motor-page .motor-circuit [data-fet].on .mos-arrow { fill: var(--accent); }
+.motor-page .motor-circuit [data-fet].sw .mos-plate { stroke: var(--violet); }
+.motor-page .motor-circuit [data-fet].sw .mos-arrow { fill: var(--violet); }
+.motor-page .motor-circuit [data-diode].on .diode-tri { fill: var(--accent); }
+.motor-page .motor-circuit [data-diode].on .diode-bar { stroke: var(--accent); }
+
+@media (max-width: 900px) {
+  .motor-page .motor-workspace { grid-template-columns: minmax(0, 1fr); }
+  .motor-page .motor-readouts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .motor-page .wrap { padding: 0 16px; }
+  .motor-page .topbar-inner { padding: 0 16px; gap: 12px; }
+  .motor-page .brand { font-size: 15px; gap: 8px; letter-spacing: 0; }
+  .motor-page .topnav { gap: 12px; font-size: 12px; }
+  .motor-page .tool-header { padding-top: 28px; }
+  .motor-page .tool-header h1 { font-size: 24px; line-height: 1.4; }
+  .motor-page .tool-header p { font-size: 14px; }
+  .motor-page .panel { padding: 16px; }
+  .motor-page .motor-drive-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .motor-page .motor-parameter-grid { grid-template-columns: minmax(0, 1fr); }
+  .motor-page .motor-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .motor-page .motor-scope canvas { height: 260px; }
+}
