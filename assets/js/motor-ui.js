@@ -8,10 +8,10 @@
     supply: byId('motor-supply'), supplyValue: byId('motor-supply-value'),
     supplyField: byId('motor-supply-field'), supplyHint: byId('motor-supply-hint'),
     duty: byId('motor-duty'), dutyValue: byId('motor-duty-value'),
-    dutyField: byId('motor-duty-field'), dutyHint: byId('motor-duty-hint'),
+    dutyField: byId('motor-duty-field'),
     frequency: byId('motor-frequency'), frequencyValue: byId('motor-frequency-value'),
     frequencyField: byId('motor-frequency-field'), frequencyHint: byId('motor-frequency-hint'),
-    gateHint: byId('motor-gate-hint'), status: byId('motor-status'),
+    status: byId('motor-status'),
     schematic: byId('motor-schematic'),
     speed: byId('motor-speed'), current: byId('motor-current'), voltage: byId('motor-voltage'),
     emf: byId('motor-emf'), torque: byId('motor-torque'), power: byId('motor-power'),
@@ -20,9 +20,9 @@
     ke: byId('motor-ke'), keField: byId('motor-ke-field'), keHint: byId('motor-ke-hint'),
     kt: byId('motor-kt'), ktField: byId('motor-kt-field'), ktHint: byId('motor-kt-hint'),
     inertia: byId('motor-j'), inertiaField: byId('motor-j-field'), inertiaHint: byId('motor-j-hint'),
-    load: byId('motor-load'), loadField: byId('motor-load-field'), loadHint: byId('motor-load-hint'),
+    load: byId('motor-load'), loadValue: byId('motor-load-value'),
     resetParams: byId('motor-reset-params'),
-    window: byId('motor-window'), pause: byId('motor-pause'), restart: byId('motor-restart'),
+    pause: byId('motor-pause'), restart: byId('motor-restart'),
     canvas: byId('motor-canvas'), scope: byId('motor-scope')
   };
   if (!ui.modes.length) return;
@@ -31,6 +31,7 @@
   const drawer = window.ICMotorSchematic;
   const DT = 1e-6;
   const CAP = 131072;
+  const MAX_SUPPLY = 100;
   const AVERAGE_SAMPLES = 200;
   const ROTOR_SLOWDOWN = 0.01;
 
@@ -41,28 +42,8 @@
     { key: 'inductance', input: ui.inductance, field: ui.inductanceField, hint: ui.inductanceHint, min: 0.01, max: 1000, scale: 1e-3, message: 'Enter 0.01–1000 mH.' },
     { key: 'ke', input: ui.ke, field: ui.keField, hint: ui.keHint, min: 0.0001, max: 10, message: 'Enter 0.0001–10 V·s/rad.' },
     { key: 'kt', input: ui.kt, field: ui.ktField, hint: ui.ktHint, min: 0.0001, max: 10, message: 'Enter 0.0001–10 N·m/A.' },
-    { key: 'inertia', input: ui.inertia, field: ui.inertiaField, hint: ui.inertiaHint, min: 1e-7, max: 10, message: 'Enter 1e-7–10 kg·m².' },
-    { key: 'load', input: ui.load, field: ui.loadField, hint: ui.loadHint, min: 0, max: 1000, message: 'Enter 0–1000 N·m.' }
+    { key: 'inertia', input: ui.inertia, field: ui.inertiaField, hint: ui.inertiaHint, min: 1e-7, max: 10, message: 'Enter 1e-7–10 kg·m².' }
   ];
-
-  const gateHints = {
-    low: {
-      forward: 'Q1 switches at D; Q2 conducts during the off-time; Q4 stays on and Q3 stays off.',
-      reverse: 'Q3 switches at D; Q4 conducts during the off-time; Q2 stays on and Q1 stays off.',
-      brake: 'Q2 and Q4 stay on, both motor terminals are pulled low, and the rotor brakes.',
-      coast: 'All gates are off; the current freewheels through the body diodes.'
-    },
-    high: {
-      forward: 'Q1 stays on; Q3 conducts during the off-time; Q4 switches at D and Q2 stays off.',
-      reverse: 'Q3 stays on; Q1 conducts during the off-time; Q2 switches at D and Q4 stays off.',
-      brake: 'Q2 and Q4 stay on, both motor terminals are pulled low, and the rotor brakes.',
-      coast: 'All gates are off; the current freewheels through the body diodes.'
-    }
-  };
-  const dutyHints = {
-    pwm: 'PWM on-time for the switching pair.',
-    off: 'Not used in brake or coast.'
-  };
 
   let mode = 'forward';
   let paused = false;
@@ -76,6 +57,7 @@
     omega: new Float32Array(CAP), gates: new Uint8Array(CAP), head: 0, total: 0
   };
   let thetaDisplay = 0;
+  let hover = null;
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -126,8 +108,11 @@
       if (motor) motor.params[field.key] = field.value;
     });
     control.duty = Number(ui.duty.value) / 100;
+    params.load = Number(ui.load.value);
+    if (motor) motor.params.load = params.load;
     ui.supplyValue.textContent = ui.supply.value + ' V';
     ui.frequencyValue.textContent = ui.frequency.value + ' kHz';
+    ui.loadValue.textContent = params.load.toFixed(3) + ' N·m';
   }
 
   function updateStatus() {
@@ -142,11 +127,9 @@
     mode = ['forward', 'reverse', 'brake', 'coast'].includes(next) ? next : 'forward';
     control.mode = mode;
     ui.modes.forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.motorMode === mode)));
-    ui.gateHint.textContent = gateHints[control.recirculation][mode];
     const pwm = isPwmMode();
     ui.duty.disabled = !pwm;
     ui.dutyField.classList.toggle('inactive', !pwm);
-    ui.dutyHint.textContent = pwm ? dutyHints.pwm : dutyHints.off;
     fields.forEach(paintField);
     updateStatus();
   }
@@ -156,7 +139,6 @@
     ui.recirculation.forEach(tab => {
       tab.setAttribute('aria-selected', String(tab.dataset.motorRecirculation === control.recirculation));
     });
-    ui.gateHint.textContent = gateHints[control.recirculation][mode];
   }
 
   function validateAll() {
@@ -290,8 +272,29 @@
     return '±' + Number(value.toPrecision(2)) + ' ' + unit;
   }
 
-  function windowSamples(seconds) {
-    return Math.min(buffer.total, Math.round(seconds / DT));
+  function laneValueText(lane, value) {
+    const digits = lane.unit === 'rad/s' ? 0 : lane.unit === 'V' ? 1 : 2;
+    return value.toFixed(digits);
+  }
+
+  const SCOPE_PERIODS = 10;
+
+  function scopeWindow() {
+    const seconds = SCOPE_PERIODS / control.pwmFrequency;
+    const desired = Math.max(2, Math.round(seconds / DT));
+    const count = Math.min(buffer.total, desired);
+    if (count <= 0) return { count: 0, base: 0, seconds };
+    // Absolute sample indices are valid because recording restarts at 0.
+    const start = buffer.total - count;
+    let base = start % CAP;
+    if (count === desired) {
+      // Anchor the window to switching-period boundaries so a steady-state
+      // waveform stays put instead of drifting with frame timing.
+      const periodSamples = 1 / (control.pwmFrequency * DT);
+      const aligned = Math.max(0, Math.min(Math.round(Math.floor(start / periodSamples) * periodSamples), start));
+      base = aligned % CAP;
+    }
+    return { count, base, seconds };
   }
 
   function drawScope() {
@@ -307,7 +310,8 @@
     const analogTop = top + 4 * gateH + gap;
     const analogH = (height - plot.bottom - analogTop) / 3;
     const bottom = height - plot.bottom;
-    const windowSeconds = Number(ui.window.value) || 0.002;
+    const win = scopeWindow();
+    const windowSeconds = win.seconds;
 
     context.font = '10px ' + MONO;
     context.textBaseline = 'middle';
@@ -330,20 +334,16 @@
       context.fillText(label, x, bottom + 11);
     });
 
-    const count = windowSamples(windowSeconds);
-    const base = count > 0 ? (buffer.head - count + CAP * 2) % CAP : 0;
+    const count = win.count;
+    const base = win.base;
 
-    let maxVoltage = 0, maxCurrent = 0, maxSpeed = 0;
-    for (let k = 0; k < count; k++) {
-      const index = sampleIndex(base, k);
-      maxVoltage = Math.max(maxVoltage, Math.abs(buffer.vab[index]));
-      maxCurrent = Math.max(maxCurrent, Math.abs(buffer.current[index]));
-      maxSpeed = Math.max(maxSpeed, Math.abs(buffer.omega[index]));
-    }
+    // Fixed full-scale ranges so dragging supply, duty or load never rescales
+    // the axes: V_AB is bounded by the supply maximum, while current and speed
+    // are bounded by the stall/overspeed point at that supply.
     const lanes = [
-      { label: 'V_AB', unit: 'V', key: 'vab', color: PALETTE.violet, range: niceCeil(Math.max(maxVoltage * 1.05, 5)) },
-      { label: 'i', unit: 'A', key: 'current', color: PALETTE.accent, range: niceCeil(Math.max(maxCurrent * 1.05, 0.5)) },
-      { label: 'ω', unit: 'rad/s', key: 'omega', color: PALETTE.ok, range: niceCeil(Math.max(maxSpeed * 1.05, 50)) }
+      { label: 'V_AB', unit: 'V', key: 'vab', color: PALETTE.violet, range: MAX_SUPPLY },
+      { label: 'i', unit: 'A', key: 'current', color: PALETTE.accent, range: niceCeil(MAX_SUPPLY / params.resistance) },
+      { label: 'ω', unit: 'rad/s', key: 'omega', color: PALETTE.ok, range: niceCeil(MAX_SUPPLY / params.ke) }
     ];
 
     // Lane labels sit outside the plot clip so they never get cut off.
@@ -451,6 +451,75 @@
       }
     });
     context.restore();
+
+    if (hover && count > 0) {
+      const t = Math.max(0, Math.min(1, (hover.x - plot.left) / plotWidth));
+      const k = count > 1 ? Math.round(t * (count - 1)) : 0;
+      const index = sampleIndex(base, k);
+      const x = plot.left + (count > 1 ? k / (count - 1) : 0) * plotWidth;
+      const gateState = buffer.gates[index];
+
+      context.save();
+      context.strokeStyle = 'rgba(226,232,240,0.5)';
+      context.lineWidth = 1;
+      context.setLineDash([4, 4]);
+      context.beginPath();
+      context.moveTo(x, top);
+      context.lineTo(x, bottom);
+      context.stroke();
+      context.setLineDash([]);
+
+      lanes.forEach((lane, laneIndex) => {
+        const laneTop = analogTop + laneIndex * analogH;
+        const centre = laneTop + analogH / 2;
+        const half = Math.max(4, (analogH - 10) / 2);
+        const y = centre - (buffer[lane.key][index] / lane.range) * half;
+        context.beginPath();
+        context.arc(x, y, 2.5, 0, Math.PI * 2);
+        context.fillStyle = lane.color;
+        context.fill();
+      });
+
+      const rows = ['G1', 'G2', 'G3', 'G4'].map((label, bit) => ({
+        label, text: String((gateState >> bit) & 1), color: PALETTE.accent
+      })).concat(lanes.map(lane => ({
+        label: lane.label,
+        text: laneValueText(lane, buffer[lane.key][index]) + ' ' + lane.unit,
+        color: lane.color
+      })));
+
+      const pad = 7, headHeight = 15, rowHeight = 13, boxWidth = 108;
+      const boxHeight = pad * 2 + headHeight + rows.length * rowHeight;
+      const minY = top + 2;
+      const maxY = Math.max(minY, height - plot.bottom - boxHeight - 2);
+      const boxX = x + 10 + boxWidth > width - 4 ? x - 10 - boxWidth : x + 10;
+      const boxY = Math.min(Math.max(hover.y - boxHeight / 2, minY), maxY);
+      context.fillStyle = 'rgba(9,14,24,0.94)';
+      context.strokeStyle = 'rgba(139,155,180,0.45)';
+      context.beginPath();
+      context.rect(boxX, boxY, boxWidth, boxHeight);
+      context.fill();
+      context.stroke();
+
+      context.textAlign = 'left';
+      context.fillStyle = PALETTE.text;
+      context.fillText((t * windowSeconds * 1000).toPrecision(3) + ' ms', boxX + 8, boxY + pad + headHeight / 2);
+      context.strokeStyle = 'rgba(139,155,180,0.25)';
+      context.beginPath();
+      context.moveTo(boxX + 6, boxY + pad + headHeight);
+      context.lineTo(boxX + boxWidth - 6, boxY + pad + headHeight);
+      context.stroke();
+      rows.forEach((row, rowIndex) => {
+        const y = boxY + pad + headHeight + rowHeight * rowIndex + rowHeight / 2;
+        context.textAlign = 'left';
+        context.fillStyle = PALETTE.muted;
+        context.fillText(row.label, boxX + 8, y);
+        context.textAlign = 'right';
+        context.fillStyle = row.color;
+        context.fillText(row.text, boxX + boxWidth - 8, y);
+      });
+      context.restore();
+    }
   }
 
   let lastTime = 0;
@@ -515,6 +584,7 @@
     control.duty = Number(ui.duty.value) / 100;
     ui.dutyValue.textContent = Math.round(control.duty * 100) + '%';
   });
+  ui.load.addEventListener('input', () => { applyValues(); updateStatus(); });
   ui.resetParams.addEventListener('click', () => {
     ui.resistance.value = '10';
     ui.inductance.value = '1';
@@ -534,9 +604,25 @@
     restart();
     updateReadouts();
   });
-  ui.window.addEventListener('change', () => { drawScope(); });
   if (typeof ResizeObserver === 'function' && ui.scope) {
     new ResizeObserver(() => { resizeCanvas(); drawScope(); }).observe(ui.scope);
+  }
+  if (canvas) {
+    const trackPointer = event => {
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const right = canvasWidth - plot.right;
+      if (x < plot.left - 8 || x > right + 8 || y < plot.top - 8 || y > canvasHeight - plot.bottom + 8) {
+        hover = null;
+        return;
+      }
+      hover = { x: Math.min(Math.max(x, plot.left), right), y };
+    };
+    canvas.addEventListener('pointermove', trackPointer);
+    canvas.addEventListener('pointerdown', trackPointer);
+    canvas.addEventListener('pointerleave', () => { hover = null; });
+    canvas.addEventListener('pointercancel', () => { hover = null; });
   }
 
   window.requestAnimationFrame(frame);
