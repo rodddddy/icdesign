@@ -16,7 +16,6 @@
     "Tools": "工具",
     "Main navigation": "主导航",
     "← All tools": "← 全部工具",
-    "ICDesign Lab — static site deployed on Cloudflare Pages · source on GitHub": "ICDesign Lab — 部署在 Cloudflare Pages 上的静态网站 · 源码托管于 GitHub",
     "Generate": "生成",
     "Results": "结果",
     "Select all": "全选",

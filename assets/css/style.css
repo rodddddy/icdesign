@@ -119,11 +119,6 @@ a.tool-card:hover {
   padding: 3px 10px; background: var(--accent-soft);
 }
 
-footer.site-footer {
-  border-top: 1px solid var(--border); color: var(--muted); font-size: 13px;
-  padding: 26px 0 40px; margin-top: 40px;
-}
-
 /* ---------- tool page ---------- */
 .tool-header { padding: 40px 0 8px; }
 .tool-header h1 { font-family: var(--mono); font-size: 28px; margin: 0 0 10px; }
